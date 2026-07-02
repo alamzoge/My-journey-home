@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>رحلتنا.. من المنصورة إلى الإسكندرية 💖</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <style>
+        /* إعدادات التصميم العامة والألوان الكيوت */
+        :root {
+            --bg-color: #fff5f6;
+            --primary-color: #ff4d6d;
+            --primary-hover: #ff758f;
+            --secondary-color: #fff0f5;
+            --text-color: #4a4a4a;
+            --card-locked: #ffe6ea;
+            --card-locked-text: #ff99a8;
+            --border-style: 2px dashed #ffb3c6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Tajawal', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: block;
+            min-height: 100vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        /* --- شاشة الترحيب في البداية (Splash Screen) --- */
+        .welcome-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #fff5f6 0%, #ffe3e8 50%, #fff0f5 100%);
+            z-index: 999999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            transition: opacity 0.6s ease, visibility 0.6s ease;
+        }
+
+        .welcome-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .welcome-card {
+            background: rgba(255, 255, 255, 0.96);
+            padding: 30px 20px;
+            border-radius: 30px;
+            box-shadow: 0 15px 35px rgba(255, 77, 109, 0.18);
+            text-align: center;
+            max-width: 420px;
+            width: 100%;
+            border: 2px solid #ffb3c6;
+            transform: scale(1);
+            animation: cardFloat 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes cardFloat {
+            0% { transform: translateY(0px); }
+            100% { transform: translateY(-8px); }
+        }
+
+        .welcome-card h1 {
+            color: var(--primary-color);
+            font-size: 1.6rem;
+            margin-bottom: 8px;
+            font-weight: 900;
+        }
+
+        .today-text {
+            color: #7a7a7a;
+            font-size: 0.95rem;
+            margin-bottom: 22px;
+            font-weight: 700;
+        }
+
+        .stats-container {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 25px;
+        }
+
+        .stat-box {
+            background: var(--secondary-color);
+            padding: 14px;
+            border-radius: 20px;
+            border: 1px dashed #ffb3c6;
+        }
+
+        .stat-title {
+            display: block;
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 6px;
+            font-weight: 700;
+        }
+
+        .stat-value {
+            display: block;
+            font-size: 1.15rem;
+            color: var(--primary-color);
+            font-weight: 900;
+        }
+
+        .enter-btn {
+            background: linear-gradient(135deg, #ff758f 0%, #ff4d6d 100%);
+            color: white;
+            border: none;
+            padding: 16px 25px;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(255, 77, 109, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+            animation: pulseBtn 1.5s infinite alternate;
+        }
+
+        @keyframes pulseBtn {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.04); }
+        }
+
+        /* --- باقي تصميم الموقع --- */
+        .main-wrapper {
+            width: 100%;
+            max-width: 650px;
+            margin: 0 auto;
+            padding: 0 15px 50px 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            text-align: center;
+            padding: 25px 15px;
+            width: 100%;
+            background: linear-gradient(135deg, #ffe3e8 0%, #fff5f6 100%);
+            border-bottom-left-radius: 35px;
+            border-bottom-right-radius: 35px;
+            box-shadow: 0 4px 20px rgba(255, 77, 109, 0.08);
+            margin-bottom: 25px;
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            color: var(--primary-color);
+            margin-bottom: 8px;
+            font-weight: 900;
+        }
+
+        header p {
+            font-size: 1rem;
+            color: #7a7a7a;
+            font-weight: 500;
+        }
+
+        .map-section {
+            width: 100%;
+            background: white;
+            border-radius: 28px;
+            padding: 18px;
+            box-shadow: 0 10px 30px rgba(255, 77, 109, 0.1);
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .map-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .map-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .map-toggle-btn {
+            background-color: var(--secondary-color);
+            color: var(--primary-color);
+            border: 1px solid #ffb3c6;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            outline: none;
+        }
+
+        .map-toggle-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 2px 8px rgba(255, 77, 109, 0.4);
+        }
+
+        .map-container {
+            width: 100%;
+            height: 400px;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 3px solid #ffe3e8;
+            position: relative;
+            z-index: 1;
+        }
+
+        .city-badge {
+            background: white;
+            border: 2px solid var(--primary-color);
+            color: var(--text-color);
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 900;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+            white-space: nowrap;
+            text-align: center;
+            display: inline-block;
+        }
+
+        .heart-pulse {
+            font-size: 30px;
+            line-height: 1;
+            text-shadow: 0 3px 8px rgba(0,0,0,0.3);
+            animation: pulse 1s infinite alternate;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.85); }
+            100% { transform: scale(1.25); }
+        }
+
+        .memory-box {
+            width: 100%;
+            text-align: center;
+        }
+
+        .memory-box h2 {
+            font-size: 1.3rem;
+            color: #5c5c5c;
+            margin-bottom: 18px;
+            font-weight: 700;
+        }
+
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            width: 100%;
+        }
+
+        .day-card {
+            background-color: white;
+            border-radius: 18px;
+            padding: 15px 5px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-color);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .day-card:active {
+            transform: scale(0.94);
+        }
+
+        .day-card.locked {
+            background-color: var(--card-locked);
+            color: var(--card-locked-text);
+            cursor: not-allowed;
+        }
+
+        .day-card.unlocked {
+            background: linear-gradient(135deg, #ff758f 0%, #ff4d6d 100%);
+            color: white;
+            box-shadow: 0 6px 18px rgba(255, 77, 109, 0.25);
+        }
+
+        .day-card.current {
+            border: 3px solid var(--primary-color);
+            animation: borderPulse 1.5s infinite alternate;
+        }
+
+        @keyframes borderPulse {
+            0% { box-shadow: 0 0 5px rgba(255, 77, 109, 0.2); }
+            100% { box-shadow: 0 0 20px rgba(255, 77, 109, 0.7); }
+        }
+
+        .day-icon {
+            font-size: 1rem;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            padding: 20px;
+        }
+
+        .modal.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: white;
+            width: 100%;
+            max-width: 440px;
+            border-radius: 30px;
+            padding: 28px 22px;
+            position: relative;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            transform: translateY(30px);
+            transition: all 0.3s ease;
+            max-height: 88vh;
+            overflow-y: auto;
+        }
+
+        .modal.show .modal-content {
+            transform: translateY(0);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 30px;
+            cursor: pointer;
+            color: #aaa;
+            transition: color 0.2s;
+            line-height: 1;
+        }
+
+        .close-btn:hover {
+            color: var(--primary-color);
+        }
+
+        .modal-title {
+            color: var(--primary-color);
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+            font-weight: 900;
+            border-bottom: 2px solid #fff0f5;
+            padding-bottom: 12px;
+        }
+
+        .message-section {
+            background: var(--secondary-color);
+            padding: 18px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            text-align: right;
+            box-shadow: inset 0 2px 5px rgba(255, 77, 109, 0.02);
+        }
+
+        .message-section h3 {
+            color: var(--primary-color);
+            font-size: 1.05rem;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+        }
+
+        .message-section p {
+            font-size: 1rem;
+            line-height: 1.7;
+            color: #555;
+            white-space: pre-line;
+        }
+
+        .challenge-section {
+            background: #fffdf7;
+            border: var(--border-style);
+            padding: 18px;
+            border-radius: 20px;
+            text-align: right;
+        }
+
+        .challenge-section h3 {
+            color: #ff9f1c;
+            font-size: 1.05rem;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+        }
+
+        .challenge-section p {
+            font-size: 0.98rem;
+            line-height: 1.6;
+            color: #666;
+            font-style: italic;
+        }
+
+        .floating-heart {
+            position: fixed;
+            font-size: 24px;
+            color: var(--primary-color);
+            pointer-events: none;
+            z-index: 99999;
+            animation: floatUp 2.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(0.6) rotate(0deg); opacity: 1; }
+            50% { opacity: 0.8; }
+            100% { transform: translateY(-100vh) scale(1.4) rotate(360deg); opacity: 0; }
+        }
+
+        @media (max-width: 400px) {
+            .days-grid { grid-template-columns: repeat(3, 1fr); }
+            .map-container { height: 340px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="welcome-screen" class="welcome-screen">
+        <div class="welcome-card">
+            <h1>أهلاً بكِ في رحلتنا يا حناني 👑❤️</h1>
+            <p id="today-display" class="today-text"></p>
+            
+            <div class="stats-container">
+                <div class="stat-box">
+                    <span class="stat-title">⏳ مع بعض من يوم ما اتقابلنا (1 مارس):</span>
+                    <span id="time-together" class="stat-value">...</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-title">🎯 باقي على نهاية المشوار ولقائنا (28 يوليو):</span>
+                    <span id="time-remaining" class="stat-value">...</span>
+                </div>
+            </div>
+
+            <button class="enter-btn" onclick="enterSite()">ادخلي إلى الخريطة والرسائل 🚀💖</button>
+        </div>
+    </div>
+
+    <header>
+        <h1>رحلة القلوب ✈️❤️</h1>
+        <p>كل يوم خطوة أقرب.. من المنصورة إلى الإسكندرية</p>
+    </header>
+
+    <div class="main-wrapper">
+        <div class="map-section">
+            <div class="map-header">
+                <div class="map-title">
+                    <span>📍 المسافة الحقيقية بيننا على الخريطة</span>
+                </div>
+                <button id="map-toggle" class="map-toggle-btn" onclick="toggleMapInteractive()">
+                    🗺️ تفعيل تحريك الخريطة
+                </button>
+            </div>
+            <div id="real-map" class="map-container"></div>
+        </div>
+
+        <div class="memory-box">
+            <h2>صندوق الأيام المفتوحة 🎁</h2>
+            <div id="days-grid" class="days-grid"></div>
+        </div>
+    </div>
+
+    <div id="message-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <h2 id="modal-date" class="modal-title">يوم 10 يوليو 🎂</h2>
+            
+            <div class="message-section">
+                <h3><span>💌</span> رسالة اليوم إليكِ:</h3>
+                <p id="modal-text">تحميل الرسالة...</p>
+            </div>
+
+            <div class="challenge-section">
+                <h3><span>🤫</span> تحدي اليوم السري:</h3>
+                <p id="modal-challenge">تحميل التحدي...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // داتا الـ 19 يوماً كاملة
+        const messagesData = {
+            10: { msg: "كل سنة وأنتي طيبة يا أحلى وأجمل حنان في الدنيا كلها! 🎂❤\nالنهاردة عيد ميلادك والنهاردة برضه بتبدأ رحلتنا اللطيفة دي. أنا في الدقهلية (المنصورة) وأنتي في إسكندرية، والمسافة بيننا كبيرة.. بس من النهاردة كل يوم هنقرب خطوة على الخريطة دي لحد ما نتقابل يوم 28 والمسافة تبقى صفر! كل سنة وأنتي منورة دنيتي يا كل دنيتي.", challenge: "أول ما تشوفي الرسالة دي، ابتسمي من قلبك وصوريلي الضحكة دي في سيلفي سريع وابعتيهالي فوراً من غير ما تقولي ولا كلمة! 😉" },
+            11: { msg: "عارفة؟ أول ما صحيت النهاردة فكرت فيكي علطول. الخريطة اتقدمت خطوة صغيرة، والمسافة بدأت تقل بجد. غلاوتك في قلبي بتكبر مع كل ثانية بتعدي والوقت من غيرك بيمشي بطيء أوي.", challenge: "ابعتيلي ريكورد مدته 10 ثواني بالظبط بتغني فيه أو بتدندن حتة من أغنية بتحبيها.. حتى لو مش حافظة الكلمات أو شايفة صوتك وحش، أنا بموت فيه! 🎵" },
+            12: { msg: "البحر في إسكندرية محظوظ أوي عشان بيشوفك وبيمشي جنبك كل يوم، بس أنا متأكد إن حظي أنا هيكون أكبر بكتير لما نتقابل قريب والمسافة دي تختفي خالص ونبقى سوا في مكان واحد.", challenge: "دوري على أي حاجة لونها أزرق أو بينك حواليكي دلوقتي حالا، صوريها وابعتيهالي فجأة بدون أي تمهيد! 💙" },
+            13: { msg: "كل خطوة النقطة دي بتتحركها على الخريطة، بتمثل دقة من دقات قلبي وهي بتجري في طريقها ليكي عشان تسبقني وتطمن عليكي. وحشتيني جداً فوق ما تتخيلي يا حناني.", challenge: "اكتبي اسمي واسمك على ورقة بيضاء بخط إيدك، وارسمي بينهم قلب صغير وصوريها وابعتيها ليا ستيكر في الشات. ✍" },
+            14: { msg: "جمالك مش بس في ملامحك الرقيقة يا حنان، جمالك الحقيقي في الطريقة اللطيفة اللي بتخليني أحس بيها وأنا بكلمك.. بحس براحة وطمأنينة مش بلاقيها في الكون كله غير معاكي.", challenge: "ابعتيلي إيموجي واحد بس في شاتنا دلوقتي حالا بيعبر عن أكتر إحساس حاساه في اللحظة دي تجاهي! 🫣" },
+            15: { msg: "النهاردة قربنا أكتر وأكتر، وبقيت بحس إن نسمة هوا من بحر إسكندرية بدأت توصلني هنا في المنصورة. ضحكتك وصوتك هما الحاجة الوحيدة اللي بتهون عليا أي تعب أو ضغط في يومي.", challenge: "صوريلي مج النسكافيه أو الشاي أو أي حاجة بتشربيها دلوقتي، وقوليلي كلمة واحدة بس بتيجي في بالك أول ما بتفتكريني. ☕" },
+            16: { msg: "لو سألوني عن أجمل صدفة غيرت مجرى حياتي كلها وخليتني شخص مبسوط، هقولهم اليوم اللي دخلتي فيه حياتي ونورتيها. أنتي الرزق الحلو اللي دعيت بيه ربنا واستجاب ليا.", challenge: "قوليلي سر صغير أوي أو تفصيلة طفولية فيكي محدش يعرفها كتير غيرك.. عايز أعرف عنك كل حاجة. 🤫" },
+            17: { msg: "عيونك فيها سحر غريب، لما ببص فيهم في الصور بنسى كل ضغوط الدنيا والوقت بيقف بيا تماماً. ياريتني كنت أقدر أشوف العيون الجميلة دي كل يوم وكل ثانية بدون شاشات.", challenge: "ابعتيلي سيلفي وأنتي عاملة ريأكشن مضحك أو غريب (بوز بطة مثلاً أو مبرقة!) عشان تخليني أضحك من قلبي دلوقتي. 🤪" },
+            18: { msg: "المسافة صعبة وبتوجع ساعات، بس بتعلمنا إزاي نشتاق بصدق ولهفة، وبتخلينا نقدر قيمة كل ثانية هنقضيها سوا بعدين. هانت يا جميلتي، الخطوات بتقرب أوي والطريق بيكش.", challenge: "شاركي معايا صورة لأكتر طقم (Outfit) بتحبي تلبسيه وبتحسي فيه إنك ملكة وواثقة في نفسك جداً. 👗" },
+            19: { msg: "صوتك بالنسبة لي مش مجرد صوت، هو المزيكا اللي بتروق يومي وتهدي عقلي.. مجرد ما بسمع نبرة صوتك الهادية، كل حاجة حواليا بتبقى دافية وجميلة زيك.", challenge: "ابعتيلي ريكورد سريع قوليلي فيه 'صباح الخير' أو 'مساء الخير' بألطف أو أغرب نبرة صوت طفولية تقدري تعمليها! 👶" },
+            20: { msg: "كل يوم بيعدي علينا، بكتشف فيكي تفصيلة جديدة تخليني أحبك أكتر من اليوم اللي قبله بكثير. أنتي مش مجرد شخص عابر دخل حياتي، أنتي بقيتي كل تفاصيل دنيتي.", challenge: "ابعتيلي صورة لأكتر أكلة أو سناك حلو بتحبيه وبيعدل مزاجك أوتوماتيك لما بتكوني زعلانة أو مضغوطة. 🍫" },
+            21: { msg: "أنتي الـ Safe zone بتاعتي.. المكان الدافئ الوحيد اللي بهرب ليه من زحمة الدنيا وضغوطها ومشاكلها عشان أرجع تاني لشخصيتي المبسوطة والمطمنة.", challenge: "اكتبيلي رسالة قصيرة جداً في الشات من 3 كلمات بالظبط، بتوصفيني بيهم من وجهة نظرك الشخصية! 🕵" },
+            22: { msg: "لو الخريطة دي كانت حقيقية وبإيدي، كنت مشيت المسافة دي كلها من المنصورة لإسكندرية كعابي على رجلي من غير ما أتعب، عشان بس أشوف ابتسامتك وجهاً لوجه لثانية واحدة.", challenge: "اقترحي عليا فيلم أو مسلسل لطيف أو كارتون نتفرج عليه سوا في نفس الوقت النهاردة بالليل ونقعد ونعلق عليه في الشات خطوة بخطوة. 🎬" },
+            23: { msg: "العد التنازلي بدأ بجد خلاص، وفاضل أيام معدودة والمسافة دي تنتهي تماماً على الخريطة الحقيقية. قلبي بيدق أسرع وأقوى كل ما النقطة بتقرب من إسكندرية.", challenge: "صوريلي شكل السما دلوقتي حالا من شباك أو بلكونة أوضتك وابعتيها أشوفها معاكي. 🌌" },
+            24: { msg: "حنان.. الاسم ده لوحده جواه كمية حنية بتطبطب على قلبي لما بكون متضايق. مجرد التفكير في ملامحك بيخليني أبتسم أوتوماتيك وسط ناسي من غير ما أحس.", challenge: "فاجئيني دلوقتي بـ Sticker مضحك أو مجنون بيعبر عن شكل علاقتنا المكسرة والمجنونة سوا في الشات! 🤡" },
+            25: { msg: "3 أيام بس تفصلنا عن اللحظة المنتظرة! المسافة بقت صغيرة جداً على الخريطة وشبه انعدمت خلاص. الشوق بيكبر جوايا وكل التفاصيل بتجهز لليوم الكبير والمميز.", challenge: "تخيلي إني واقف قدامك فجأة دلوقتي حالا وببص في عيونك.. إيه أول كلمة هتقوليها؟ ابعتيهالي في ريكورد سريع وبدون تفكير! 🎙" },
+            26: { msg: "أنا بجهز نفسي ليوم 28 ده كأنه العيد الخاص بتاعي.. لأن اليوم اللي هشوفك فيه هو البداية الحقيقية لكل حاجة حلوة جاية في حياتنا، وهنعوض فيه كل الشوق ده.", challenge: "جهزي الطقم اللي ناوية تلبسيه يوم 28، وصوريلي حتة صغيرة جداً منه (كم، إكسسوار، أو لون بس) من غير ما تحرقيه كله عشان تفاجئيني! 🎀" },
+            27: { msg: "بكرة! مش قادر أصدق إن بكرة النقطتين هيلمسوا بعض والرحلة اليومية دي هتتوج بأجمل لحظة حقيقية. نامي بدري وبلاش سهر عشان بكرة يومنا المميز والجميل.", challenge: "مفيش أي تحدي متعب النهاردة.. التحدي الوحيد إنك تبتسمي أول ما تقري الكلام ده وتدعي من قلبك إن يوم بكرة يكون أجمل يوم في حياتنا. 📿" },
+            28: { msg: "الوصول النهائي! 🎉 المسافة بقت صفر.. المنصورة وإسكندرية بقوا نقطة واحدة مفيهاش أي فواصل. الرحلة على الموقع خلصت هنا بس حكايتنا الحقيقية والمليانة حب بتبدأ دلوقتي حالا في الحقيقة.. أنا مستنيكي ومتلهف جداً!", challenge: "أول ما تقري الجملة دي وتخلصي قراية.. اقفلي الموقع ده فوراً ورني عليا مكالمة عادية! أنا مستني مكالمتك دلوقتي حالا! 📞❤" }
+        };
+
+        // حساب وقت شاشة الترحيب
+        function updateWelcomeStats() {
+            const now = new Date();
+            
+            // تاريخ اليوم بالعربي
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('today-display').innerText = 'النهاردة: ' + now.toLocaleDateString('ar-EG', options);
+
+            // حساب وقت البداية (1 مارس 2026)
+            const startDate = new Date(2026, 2, 1, 0, 0, 0); // شهر 2 في جافاسكربت يعني مارس
+            const diffTime = Math.max(0, now - startDate);
+            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+            const diffHours = Math.floor((diffTime % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            
+            document.getElementById('time-together').innerText = `${diffDays} يوم و ${diffHours} ساعة 🥰`;
+
+            // حساب الوقت المتبقي على اللقاء (28 يوليو 2026)
+            const endDate = new Date(2026, 6, 28, 0, 0, 0); // شهر 6 يعني يوليو
+            const remTime = endDate - now;
+            if (remTime > 0) {
+                const remDays = Math.ceil(remTime / (1000 * 60 * 60 * 24));
+                document.getElementById('time-remaining').innerText = `${remDays} يوم على اللقاء المنتظر 🔥`;
+            } else {
+                document.getElementById('time-remaining').innerText = `النهاردة يوم اللقاء! 🎉💖`;
+            }
+        }
+
+        function enterSite() {
+            document.getElementById('welcome-screen').classList.add('hidden');
+            // تحديث حجم الخريطة لضمان عملها بكفاءة بعد إغلاق شاشة الترحيب
+            setTimeout(() => { map.invalidateSize(); }, 300);
+            createFloatingHearts();
+        }
+
+        updateWelcomeStats();
+
+        // إعدادات القفل الزمني الذكي (الوضع الحقيقي)
+        const now = new Date();
+        let currentDay = now.getDate();
+        let currentMonth = now.getMonth() + 1;
+        let currentYear = now.getFullYear();
+
+        let activeDay = 10;
+        if (currentYear === 2026 && currentMonth === 7) {
+            activeDay = currentDay;
+        } else if (currentYear > 2026 || (currentYear === 2026 && currentMonth > 7)) {
+            activeDay = 28;
+        } else {
+            activeDay = 9;
+        }
+
+        // إحداثيات المنصورة وإسكندرية الحقيقية
+        const mansouraCoords = [31.0379, 31.3815];
+        const alexandriaCoords = [31.2001, 29.9187];
+        
+        const map = L.map('real-map', {
+            center: [31.1190, 30.6500],
+            zoom: 8,
+            zoomControl: false,
+            dragging: false,      
+            scrollWheelZoom: false,
+            touchZoom: false,
+            doubleClickZoom: false
+        });
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 14,
+            minZoom: 7
+        }).addTo(map);
+
+        L.control.zoom({ position: 'topleft' }).addTo(map);
+
+        const pathPoints = [];
+        const steps = 60;
+        for (let i = 0; i <= steps; i++) {
+            let t = i / steps;
+            let lat = mansouraCoords[0] + t * (alexandriaCoords[0] - mansouraCoords[0]) + Math.sin(t * Math.PI) * 0.12;
+            let lng = mansouraCoords[1] + t * (alexandriaCoords[1] - mansouraCoords[1]);
+            pathPoints.push([lat, lng]);
+        }
+
+        L.polyline(pathPoints, {
+            color: '#ff4d6d',
+            weight: 4,
+            opacity: 0.85,
+            dashArray: '10, 12',
+            lineCap: 'round'
+        }).addTo(map);
+
+        const createCityIcon = (text) => L.divIcon({
+            className: 'custom-pin',
+            html: `<div class="city-badge">${text}</div>`,
+            iconSize: [130, 30],
+            iconAnchor: [65, 15]
+        });
+
+        L.marker(mansouraCoords, { icon: createCityIcon('🏡 المنصورة (بودي)') }).addTo(map);
+        L.marker(alexandriaCoords, { icon: createCityIcon('🌊 الإسكندرية (حنان)') }).addTo(map);
+
+        const heartIcon = L.divIcon({
+            className: 'tracker-heart-icon',
+            html: '<div class="heart-pulse">💖</div>',
+            iconSize: [36, 36],
+            iconAnchor: [18, 18]
+        });
+
+        let trackerMarker = L.marker(mansouraCoords, { icon: heartIcon, zIndexOffset: 1000 }).addTo(map);
+
+        function updateTrackerPosition(day) {
+            let dayClamped = Math.max(10, Math.min(28, day));
+            let ratio = (dayClamped - 10) / 18;
+            
+            let lat = mansouraCoords[0] + ratio * (alexandriaCoords[0] - mansouraCoords[0]) + Math.sin(ratio * Math.PI) * 0.12;
+            let lng = mansouraCoords[1] + ratio * (alexandriaCoords[1] - mansouraCoords[1]);
+            
+            trackerMarker.setLatLng([lat, lng]);
+            
+            setTimeout(() => {
+                map.panTo([lat, lng], { animate: true, duration: 1.2 });
+            }, 500);
+        }
+
+        let isMapInteractive = false;
+        function toggleMapInteractive() {
+            isMapInteractive = !isMapInteractive;
+            const btn = document.getElementById('map-toggle');
+            
+            if (isMapInteractive) {
+                map.dragging.enable();
+                map.touchZoom.enable();
+                map.doubleClickZoom.enable();
+                map.scrollWheelZoom.enable();
+                btn.classList.add('active');
+                btn.innerHTML = '🔒 قفل تحريك الخريطة (للسكرول)';
+            } else {
+                map.dragging.disable();
+                map.touchZoom.disable();
+                map.doubleClickZoom.disable();
+                map.scrollWheelZoom.disable();
+                btn.classList.remove('active');
+                btn.innerHTML = '🗺️ تفعيل تحريك الخريطة';
+            }
+        }
+
+        // توليد الأيام بالوضع الحقيقي (المستقبل مقفول)
+        const grid = document.getElementById('days-grid');
+        
+        for (let i = 10; i <= 28; i++) {
+            let card = document.createElement('div');
+            card.classList.add('day-card');
+            card.setAttribute('id', `day-${i}`);
+            
+            let dayNum = document.createElement('span');
+            dayNum.innerText = i;
+            card.appendChild(dayNum);
+
+            let icon = document.createElement('span');
+            icon.classList.add('day-icon');
+
+            if (i > activeDay) {
+                // الأيام المستقبلية المغلقة
+                card.classList.add('locked');
+                icon.innerText = '🔒';
+                card.appendChild(icon);
+                card.onclick = () => {
+                    // الرسالة الرقيقة الجديدة للأيام المقفولة
+                    alert(`لسا شوية يا روح قلبي 🙈❤️\nكل رسالة وليها وقتها عشان المفاجأة.. استني ليوم ${i} وشوفيها! ✨`);
+                };
+            } else {
+                // الأيام المفتوحة
+                card.classList.add('unlocked');
+                icon.innerText = (i === 10) ? '🎂' : ((i === 28) ? '👑' : '🔓');
+                card.appendChild(icon);
+                
+                if (i === activeDay) {
+                    card.classList.add('current');
+                }
+                
+                card.onclick = () => openMessage(i);
+            }
+            grid.appendChild(card);
+        }
+
+        updateTrackerPosition(activeDay);
+
+        function openMessage(day) {
+            const modal = document.getElementById('message-modal');
+            document.getElementById('modal-date').innerText = `يوم ${day} يوليو 💖`;
+            
+            const data = messagesData[day] || { msg: "رسالة حب دافئة قادمة في الطريق...", challenge: "تحدي سري مميز ينتظرك بكرة!" };
+            document.getElementById('modal-text').innerText = data.msg;
+            document.getElementById('modal-challenge').innerText = data.challenge;
+            
+            modal.classList.add('show');
+            createFloatingHearts();
+        }
+
+        function closeModal() {
+            document.getElementById('message-modal').classList.remove('show');
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('message-modal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        function createFloatingHearts() {
+            const heartCount = 18;
+            for (let i = 0; i < heartCount; i++) {
+                setTimeout(() => {
+                    let heart = document.createElement('div');
+                    heart.innerHTML = i % 2 === 0 ? '💖' : '❤️';
+                    heart.classList.add('floating-heart');
+                    
+                    heart.style.left = Math.random() * 100 + 'vw';
+                    heart.style.bottom = '-5vh';
+                    
+                    let duration = Math.random() * 1.5 + 1.5;
+                    heart.style.animationDuration = duration + 's';
+                    heart.style.fontSize = Math.random() * 15 + 15 + 'px';
+                    
+                    document.body.appendChild(heart);
+                    
+                    setTimeout(() => heart.remove(), duration * 1000);
+                }, i * 100);
+            }
+        }
+    </script>
+</body>
+</html>
